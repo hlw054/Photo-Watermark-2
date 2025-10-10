@@ -2,12 +2,14 @@ package org.example;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 
 public class ImagePreviewCanvas extends JPanel {
     private BufferedImage currentImage;
+    private BufferedImage watermarkedImage;
     private File currentFile;
     private String statusMessage = "就绪";
     private boolean fitToScreen = true;
@@ -17,6 +19,8 @@ public class ImagePreviewCanvas extends JPanel {
     private boolean isDragging = false;
     private int lastMouseX = 0;
     private int lastMouseY = 0;
+    private TextWatermark previewWatermark; // 预览水印
+    private boolean isWatermarkApplied = false; // 水印是否已应用
     
     public ImagePreviewCanvas() {
         initComponents();
@@ -123,6 +127,11 @@ public class ImagePreviewCanvas extends JPanel {
             drawEmptyState(g2d);
         } else {
             drawImage(g2d);
+            
+            // 绘制水印预览
+            if (previewWatermark != null && !isWatermarkApplied) {
+                drawWatermarkPreview(g2d);
+            }
         }
         
         // 绘制状态信息
@@ -153,13 +162,15 @@ public class ImagePreviewCanvas extends JPanel {
     }
     
     private void drawImage(Graphics2D g2d) {
+        BufferedImage imageToDraw = isWatermarkApplied && watermarkedImage != null ? watermarkedImage : currentImage;
+        
         if (fitToScreen) {
             // 自适应屏幕大小
             int panelWidth = getWidth();
             int panelHeight = getHeight();
             
-            int imageWidth = currentImage.getWidth();
-            int imageHeight = currentImage.getHeight();
+            int imageWidth = imageToDraw.getWidth();
+            int imageHeight = imageToDraw.getHeight();
             
             // 计算缩放比例，保持宽高比
             double widthRatio = (double) (panelWidth - 40) / imageWidth; // 留出边距
@@ -178,17 +189,69 @@ public class ImagePreviewCanvas extends JPanel {
             int y = (panelHeight - scaledHeight) / 2;
             
             // 绘制图片
-            g2d.drawImage(currentImage, x, y, scaledWidth, scaledHeight, this);
+            g2d.drawImage(imageToDraw, x, y, scaledWidth, scaledHeight, this);
         } else {
             // 按指定缩放比例和偏移量绘制
-            int scaledWidth = (int) (currentImage.getWidth() * zoomFactor);
-            int scaledHeight = (int) (currentImage.getHeight() * zoomFactor);
+            int scaledWidth = (int) (imageToDraw.getWidth() * zoomFactor);
+            int scaledHeight = (int) (imageToDraw.getHeight() * zoomFactor);
             
             // 确保缩放比例不会过大
             zoomFactor = Math.min(zoomFactor, 10.0); // 限制最大缩放比例
             zoomFactor = Math.max(zoomFactor, 0.1); // 限制最小缩放比例
             
-            g2d.drawImage(currentImage, offsetX, offsetY, scaledWidth, scaledHeight, this);
+            g2d.drawImage(imageToDraw, offsetX, offsetY, scaledWidth, scaledHeight, this);
+        }
+    }
+    
+    // 绘制水印预览
+    private void drawWatermarkPreview(Graphics2D g2d) {
+        if (previewWatermark == null || currentImage == null) {
+            return;
+        }
+        
+        if (fitToScreen) {
+            // 自适应模式下绘制水印
+            int panelWidth = getWidth();
+            int panelHeight = getHeight();
+            
+            int imageWidth = currentImage.getWidth();
+            int imageHeight = currentImage.getHeight();
+            
+            // 计算缩放比例
+            double widthRatio = (double) (panelWidth - 40) / imageWidth;
+            double heightRatio = (double) (panelHeight - 40) / imageHeight;
+            double ratio = Math.min(widthRatio, heightRatio);
+            
+            // 计算图片位置
+            int x = (panelWidth - (int) (imageWidth * ratio)) / 2;
+            int y = (panelHeight - (int) (imageHeight * ratio)) / 2;
+            
+            // 保存当前图形状态
+            AffineTransform originalTransform = g2d.getTransform();
+            
+            // 应用缩放变换
+            g2d.translate(x, y);
+            g2d.scale(ratio, ratio);
+            
+            // 绘制水印
+            WatermarkRenderer.previewTextWatermark(g2d, imageWidth, imageHeight, previewWatermark);
+            
+            // 恢复图形状态
+            g2d.setTransform(originalTransform);
+        } else {
+            // 非自适应模式下绘制水印
+            // 保存当前图形状态
+            AffineTransform originalTransform = g2d.getTransform();
+            
+            // 应用缩放变换
+            g2d.translate(offsetX, offsetY);
+            g2d.scale(zoomFactor, zoomFactor);
+            
+            // 绘制水印
+            WatermarkRenderer.previewTextWatermark(g2d, currentImage.getWidth(), currentImage.getHeight(), previewWatermark);
+            
+            // 恢复图形状态
+            g2d.setTransform(originalTransform);
         }
     }
     
@@ -219,6 +282,11 @@ public class ImagePreviewCanvas extends JPanel {
             this.currentImage = image;
             this.currentFile = file;
             
+            // 重置水印相关状态
+            this.isWatermarkApplied = false;
+            this.watermarkedImage = null;
+            this.previewWatermark = null;
+            
             // 重置缩放和偏移
             this.fitToScreen = true;
             this.zoomFactor = 1.0;
@@ -241,6 +309,9 @@ public class ImagePreviewCanvas extends JPanel {
     public void clearImage() {
         currentImage = null;
         currentFile = null;
+        watermarkedImage = null;
+        previewWatermark = null;
+        isWatermarkApplied = false;
         statusMessage = "就绪";
         repaint();
     }
@@ -346,6 +417,10 @@ public class ImagePreviewCanvas extends JPanel {
         sb.append(currentFile.getName());
         sb.append(" (").append(currentImage.getWidth()).append("×").append(currentImage.getHeight()).append(")");
         
+        if (isWatermarkApplied) {
+            sb.append(" - 已应用水印");
+        }
+        
         if (!fitToScreen) {
             sb.append(" - 缩放: ").append(String.format("%.1f%%", zoomFactor * 100));
         }
@@ -357,5 +432,60 @@ public class ImagePreviewCanvas extends JPanel {
     public void setStatusMessage(String message) {
         this.statusMessage = message;
         repaint();
+    }
+    
+    // 预览水印
+    public void previewWatermark(TextWatermark watermark) {
+        if (currentImage == null) {
+            return;
+        }
+        
+        this.previewWatermark = watermark;
+        this.isWatermarkApplied = false;
+        repaint();
+    }
+    
+    // 清除水印预览
+    public void clearWatermarkPreview() {
+        this.previewWatermark = null;
+        repaint();
+    }
+    
+    // 应用水印
+    public void applyWatermark(TextWatermark watermark) {
+        if (currentImage == null) {
+            JOptionPane.showMessageDialog(this, "请先选择一张图片", 
+                    "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        
+        try {
+            // 渲染水印
+            this.watermarkedImage = WatermarkRenderer.renderTextWatermark(currentImage, watermark);
+            this.isWatermarkApplied = true;
+            this.previewWatermark = null;
+            
+            // 更新状态信息
+            updateStatusMessage();
+            
+            // 重绘
+            repaint();
+            
+            JOptionPane.showMessageDialog(this, "水印应用成功", 
+                    "成功", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "应用水印失败: " + e.getMessage(), 
+                    "错误", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    // 获取应用水印后的图片
+    public BufferedImage getWatermarkedImage() {
+        return isWatermarkApplied && watermarkedImage != null ? watermarkedImage : currentImage;
+    }
+    
+    // 检查水印是否已应用
+    public boolean isWatermarkApplied() {
+        return isWatermarkApplied;
     }
 }

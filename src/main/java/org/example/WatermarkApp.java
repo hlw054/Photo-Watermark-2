@@ -7,9 +7,9 @@ import java.io.File;
 public class WatermarkApp extends JFrame {
     private JPanel mainPanel;
     private JScrollPane imagePreviewScrollPane;
-    private JPanel watermarkSettingsPanel;
+    private WatermarkConfigPanel watermarkConfigPanel;
     
-    // 新增组件
+    // 组件
     private FileManager fileManager;
     private ThumbnailPanel thumbnailPanel;
     private ImagePreviewCanvas imagePreviewCanvas;
@@ -119,46 +119,11 @@ public class WatermarkApp extends JFrame {
     }
     
     private void createWatermarkSettingsPanel() {
-        // 创建水印设置面板，使用垂直BoxLayout
-        watermarkSettingsPanel = new JPanel();
-        watermarkSettingsPanel.setLayout(new BoxLayout(watermarkSettingsPanel, BoxLayout.Y_AXIS));
-        watermarkSettingsPanel.setBorder(BorderFactory.createTitledBorder("水印设置"));
-        watermarkSettingsPanel.setPreferredSize(new Dimension(250, 0));
-        watermarkSettingsPanel.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(), "水印设置"));
-        
-        // 添加提示信息
-        JLabel hintLabel = new JLabel("设置完成后点击应用按钮");
-        hintLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
-        hintLabel.setForeground(Color.GRAY);
-        hintLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        hintLabel.setBorder(BorderFactory.createEmptyBorder(5, 5, 15, 5));
-        watermarkSettingsPanel.add(hintLabel);
-        
-        // 添加水印类型选择
-        JPanel typePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 5));
-        JLabel typeLabel = new JLabel("水印类型:");
-        JComboBox<String> typeComboBox = new JComboBox<>(new String[]{"文本水印", "图片水印"});
-        typeComboBox.setPreferredSize(new Dimension(150, 25));
-        typePanel.add(typeLabel);
-        typePanel.add(typeComboBox);
-        watermarkSettingsPanel.add(typePanel);
-        
-        // 添加文本水印设置（示例）
-        JPanel textPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 5));
-        JLabel textLabel = new JLabel("文本内容:");
-        JTextField textField = new JTextField(12);
-        textPanel.add(textLabel);
-        textPanel.add(textField);
-        watermarkSettingsPanel.add(textPanel);
-        
-        // 添加应用按钮
-        JButton applyButton = new JButton("应用水印");
-        applyButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        applyButton.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0));
-        watermarkSettingsPanel.add(applyButton);
+        // 创建水印配置面板
+        watermarkConfigPanel = new WatermarkConfigPanel(imagePreviewCanvas);
         
         // 添加到主面板右侧
-        mainPanel.add(watermarkSettingsPanel, BorderLayout.EAST);
+        mainPanel.add(watermarkConfigPanel, BorderLayout.EAST);
     }
     
     // 打开文件方法
