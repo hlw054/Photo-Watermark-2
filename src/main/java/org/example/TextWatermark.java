@@ -12,19 +12,21 @@ public class TextWatermark {
     private int x, y;             // 位置坐标
     private boolean bold;         // 是否粗体
     private boolean italic;       // 是否斜体
-    private int fontSize;         // 字体大小
+    private int fontSize;         // 字体大小（基于1000像素基准）
+    private double rotationAngle; // 旋转角度 (0-360度)
 
     // 构造函数，设置默认值
     public TextWatermark() {
-        this.text = "水印";
+        this.text = "Watermark";
         this.fontSize = 24;
         this.bold = false;
         this.italic = false;
         this.font = createFont();
         this.color = Color.BLACK;
-        this.opacity = 0.5f;
+        this.opacity = 1.0f; // 透明度100%
         this.x = 0;
         this.y = 0;
+        this.rotationAngle = 0.0;
     }
 
     // 创建字体对象
@@ -33,6 +35,13 @@ public class TextWatermark {
         if (bold) style |= Font.BOLD;
         if (italic) style |= Font.ITALIC;
         
+        // 优先使用Arial字体
+        Font arialFont = new Font("Arial", style, fontSize);
+        if (!arialFont.getFamily().equals(Font.DIALOG)) {
+            return arialFont;
+        }
+        
+        // 如果Arial不可用，再尝试其他字体
         // 列出所有可能的中文字体选项
         String[] chineseFontNames = {
             "SimHei",            // 黑体
@@ -105,6 +114,15 @@ public class TextWatermark {
 
     public void setY(int y) {
         this.y = y;
+    }
+
+    public double getRotationAngle() {
+        return rotationAngle;
+    }
+
+    public void setRotationAngle(double angle) {
+        // 确保角度在0-360度范围内
+        this.rotationAngle = ((angle % 360) + 360) % 360;
     }
 
     public boolean isBold() {

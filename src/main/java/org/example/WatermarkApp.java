@@ -2,6 +2,7 @@ package org.example;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.io.File;
 
 public class WatermarkApp extends JFrame {
@@ -93,8 +94,24 @@ public class WatermarkApp extends JFrame {
         
         // 添加缩略图点击监听器
         thumbnailPanel.setThumbnailClickListener(file -> {
-            // 在预览画布中显示选中的图片
+            // 在显示新图片前，先保存当前的水印预览设置（如果有）
+            TextWatermark currentWatermark = watermarkConfigPanel.getTextWatermark();
+            
+            // 显示选中的图片
             imagePreviewCanvas.displayImage(file, fileManager);
+            
+            // 如果有保存的水印设置，根据右侧水印位置选择的预设来设置水印位置
+            if (currentWatermark != null && !currentWatermark.getText().isEmpty()) {
+                // 首先清除预览水印，确保位置会重新计算
+                imagePreviewCanvas.clearWatermarkPreview();
+                // 然后调用previewWatermark方法显示水印
+                watermarkConfigPanel.previewWatermark();
+                
+                // 获取当前选中的位置
+                int selectedPosition = watermarkConfigPanel.getSelectedPosition();
+                // 直接设置水印到选中的位置
+                imagePreviewCanvas.setWatermarkToPosition(selectedPosition);
+            }
         });
         
         // 创建滚动面板
@@ -121,6 +138,9 @@ public class WatermarkApp extends JFrame {
     private void createWatermarkSettingsPanel() {
         // 创建水印配置面板
         watermarkConfigPanel = new WatermarkConfigPanel(imagePreviewCanvas);
+        
+        // 建立双向引用，使ImagePreviewCanvas能够通知WatermarkConfigPanel更新水印位置
+        imagePreviewCanvas.setWatermarkConfigPanel(watermarkConfigPanel);
         
         // 添加到主面板右侧
         mainPanel.add(watermarkConfigPanel, BorderLayout.EAST);

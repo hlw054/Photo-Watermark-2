@@ -5,6 +5,7 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.Arrays;
+import java.util.Enumeration;
 import java.util.List;
 
 public class WatermarkConfigPanel extends JPanel {
@@ -19,8 +20,14 @@ public class WatermarkConfigPanel extends JPanel {
     private JCheckBox boldCheckBox;
     private JCheckBox italicCheckBox;
     private JSlider opacitySlider;
+    private JSlider rotationSlider;
     private JButton colorButton;
     private JButton applyButton;
+    private JButton resetPositionButton;
+    private JPanel positionGridPanel;
+    
+    // 位置按钮组，用于跟踪和高亮当前选中的位置
+    private ButtonGroup positionButtonGroup;
     
     // 当前选中的颜色
     private Color selectedColor;
@@ -45,6 +52,23 @@ public class WatermarkConfigPanel extends JPanel {
         
         // 添加事件监听器
         addEventListeners();
+        
+        // 确保初始时水印居中显示
+        if (previewCanvas.getCurrentImage() != null) {
+            textWatermark.setCenterPosition(previewCanvas.getCurrentImage().getWidth(), previewCanvas.getCurrentImage().getHeight());
+        }
+        previewWatermark();
+    }
+    
+    // 更新水印位置，在图片加载后调用
+    public void updateWatermarkPosition() {
+        if (previewCanvas.getCurrentImage() != null) {
+            // 只有当水印尚未设置位置时才设置居中
+            if (textWatermark.getX() == 0 && textWatermark.getY() == 0) {
+                textWatermark.setCenterPosition(previewCanvas.getCurrentImage().getWidth(), previewCanvas.getCurrentImage().getHeight());
+            }
+            previewWatermark();
+        }
     }
 
     private void initComponents() {
@@ -100,6 +124,18 @@ public class WatermarkConfigPanel extends JPanel {
         
         // 透明度
         panel.add(createOpacityPanel());
+        panel.add(Box.createVerticalStrut(10));
+        
+        // 旋转角度
+        panel.add(createRotationPanel());
+        panel.add(Box.createVerticalStrut(10));
+        
+        // 九宫格位置
+        panel.add(createPositionGridPanel());
+        panel.add(Box.createVerticalStrut(10));
+        
+        // 重置位置按钮
+        panel.add(createResetPositionPanel());
         
         // 添加垂直胶水以填充剩余空间
         panel.add(Box.createVerticalGlue());
@@ -179,7 +215,7 @@ public class WatermarkConfigPanel extends JPanel {
     private JPanel createOpacityPanel() {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
         JLabel label = new JLabel("透明度:");
-        opacitySlider = new JSlider(JSlider.HORIZONTAL, 0, 100, 50);
+        opacitySlider = new JSlider(JSlider.HORIZONTAL, 0, 100, 100);
         opacitySlider.setMajorTickSpacing(20);
         opacitySlider.setMinorTickSpacing(10);
         opacitySlider.setPaintTicks(true);
@@ -187,6 +223,88 @@ public class WatermarkConfigPanel extends JPanel {
         
         panel.add(label, BorderLayout.WEST);
         panel.add(opacitySlider, BorderLayout.CENTER);
+        
+        return panel;
+    }
+    
+    private JPanel createRotationPanel() {
+        JPanel panel = new JPanel(new BorderLayout(5, 5));
+        JLabel label = new JLabel("旋转角度:");
+        rotationSlider = new JSlider(JSlider.HORIZONTAL, 0, 360, 0);
+        rotationSlider.setMajorTickSpacing(90);
+        rotationSlider.setMinorTickSpacing(45);
+        rotationSlider.setPaintTicks(true);
+        rotationSlider.setPaintLabels(true);
+        
+        panel.add(label, BorderLayout.WEST);
+        panel.add(rotationSlider, BorderLayout.CENTER);
+        
+        return panel;
+    }
+    
+    private JPanel createPositionGridPanel() {
+        JPanel panel = new JPanel(new BorderLayout(5, 5));
+        JLabel label = new JLabel("水印位置:");
+        
+        // 创建按钮组，用于管理按钮状态
+        positionButtonGroup = new ButtonGroup();
+        
+        // 创建3x3的网格布局面板
+        positionGridPanel = new JPanel(new GridLayout(3, 3, 5, 5));
+        
+        // 添加九宫格位置按钮
+        addPositionButton("左上", WatermarkPositionManager.TOP_LEFT);
+        addPositionButton("中上", WatermarkPositionManager.TOP_CENTER);
+        addPositionButton("右上", WatermarkPositionManager.TOP_RIGHT);
+        addPositionButton("左中", WatermarkPositionManager.MIDDLE_LEFT);
+        addPositionButton("中心", WatermarkPositionManager.MIDDLE_CENTER);
+        addPositionButton("右中", WatermarkPositionManager.MIDDLE_RIGHT);
+        addPositionButton("左下", WatermarkPositionManager.BOTTOM_LEFT);
+        addPositionButton("中下", WatermarkPositionManager.BOTTOM_CENTER);
+        addPositionButton("右下", WatermarkPositionManager.BOTTOM_RIGHT);
+        
+        panel.add(label, BorderLayout.NORTH);
+        panel.add(positionGridPanel, BorderLayout.CENTER);
+        
+        return panel;
+    }
+    
+    private void addPositionButton(String text, final int position) {
+        // 使用JRadioButton代替普通JButton，以支持按钮组
+        JRadioButton button = new JRadioButton(text);
+        button.setPreferredSize(new Dimension(60, 30));
+        button.setHorizontalAlignment(SwingConstants.CENTER);
+        
+        // 添加到按钮组
+        positionButtonGroup.add(button);
+        
+        // 默认选中中心位置
+        if (position == WatermarkPositionManager.MIDDLE_CENTER) {
+            button.setSelected(true);
+        }
+        
+        button.addActionListener(e -> {
+            updateWatermark();
+            previewCanvas.setWatermarkToPosition(position);
+            previewWatermark();
+        });
+        positionGridPanel.add(button);
+    }
+    
+    private JPanel createResetPositionPanel() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        resetPositionButton = new JButton("重置位置");
+        resetPositionButton.setPreferredSize(new Dimension(150, 30));
+        resetPositionButton.addActionListener(e -> {
+            updateWatermark();
+            if (previewCanvas.getCurrentImage() != null) {
+                textWatermark.setCenterPosition(
+                        previewCanvas.getCurrentImage().getWidth(),
+                        previewCanvas.getCurrentImage().getHeight());
+                previewWatermark();
+            }
+        });
+        panel.add(resetPositionButton);
         
         return panel;
     }
@@ -251,6 +369,12 @@ public class WatermarkConfigPanel extends JPanel {
             previewWatermark();
         });
         
+        // 旋转角度变化监听器
+        rotationSlider.addChangeListener(e -> {
+            updateWatermark();
+            previewWatermark();
+        });
+        
         // 应用按钮监听器
         applyButton.addActionListener(e -> {
             updateWatermark();
@@ -277,6 +401,7 @@ public class WatermarkConfigPanel extends JPanel {
         textWatermark.setFontSize((Integer) fontSizeSpinner.getValue());
         textWatermark.setColor(selectedColor);
         textWatermark.setOpacity(opacitySlider.getValue() / 100.0f);
+        textWatermark.setRotationAngle(rotationSlider.getValue());
         
         // 设置字体名称
         String fontName = (String) fontComboBox.getSelectedItem();
@@ -286,15 +411,17 @@ public class WatermarkConfigPanel extends JPanel {
         if (textWatermark.isItalic()) style |= Font.ITALIC;
         textWatermark.setFont(new Font(fontName, style, textWatermark.getFontSize()));
         
-        // 如果有预览图片，设置水印居中
-        if (previewCanvas.getCurrentImage() != null) {
+        // 保留原有位置，不再强制居中
+        // 只有当水印尚未设置位置时才设置居中
+        if (previewCanvas.getCurrentImage() != null && 
+            (textWatermark.getX() == 0 && textWatermark.getY() == 0)) {
             textWatermark.setCenterPosition(
                     previewCanvas.getCurrentImage().getWidth(),
                     previewCanvas.getCurrentImage().getHeight());
         }
     }
 
-    private void previewWatermark() {
+    public void previewWatermark() {
         // 预览水印效果
         if (previewCanvas.getCurrentImage() != null) {
             previewCanvas.previewWatermark(textWatermark);
@@ -303,5 +430,38 @@ public class WatermarkConfigPanel extends JPanel {
 
     public TextWatermark getTextWatermark() {
         return textWatermark;
+    }
+    
+    /**
+     * 获取当前选中的水印位置
+     * @return 当前选中的位置常量
+     */
+    public int getSelectedPosition() {
+        // 遍历所有按钮，查找当前选中的按钮
+        Enumeration<AbstractButton> buttons = positionButtonGroup.getElements();
+        while (buttons.hasMoreElements()) {
+            AbstractButton button = buttons.nextElement();
+            if (button.isSelected()) {
+                // 返回与按钮关联的位置常量
+                for (Component comp : positionGridPanel.getComponents()) {
+                    if (comp == button) {
+                        // 查找按钮对应的位置常量
+                        // 这里我们通过按钮文本映射到位置常量
+                        String text = button.getText();
+                        if (text.equals("左上")) return WatermarkPositionManager.TOP_LEFT;
+                        if (text.equals("中上")) return WatermarkPositionManager.TOP_CENTER;
+                        if (text.equals("右上")) return WatermarkPositionManager.TOP_RIGHT;
+                        if (text.equals("左中")) return WatermarkPositionManager.MIDDLE_LEFT;
+                        if (text.equals("中心")) return WatermarkPositionManager.MIDDLE_CENTER;
+                        if (text.equals("右中")) return WatermarkPositionManager.MIDDLE_RIGHT;
+                        if (text.equals("左下")) return WatermarkPositionManager.BOTTOM_LEFT;
+                        if (text.equals("中下")) return WatermarkPositionManager.BOTTOM_CENTER;
+                        if (text.equals("右下")) return WatermarkPositionManager.BOTTOM_RIGHT;
+                    }
+                }
+            }
+        }
+        // 默认返回中心位置
+        return WatermarkPositionManager.MIDDLE_CENTER;
     }
 }

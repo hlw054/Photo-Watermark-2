@@ -1,6 +1,7 @@
 package org.example;
 
 import java.awt.*;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.Map;
 
@@ -34,8 +35,26 @@ public class WatermarkRenderer {
             g2d.setFont(watermark.getFont());
             g2d.setColor(watermark.getColor());
 
+            // 保存当前变换状态
+            AffineTransform originalTransform = g2d.getTransform();
+
+            // 如果有旋转角度，应用旋转变换
+            double rotationAngle = watermark.getRotationAngle();
+            if (rotationAngle != 0) {
+                // 获取文本边界以确定旋转中心
+                Rectangle bounds = getTextBounds(watermark.getText(), watermark.getFont());
+                int centerX = watermark.getX() + bounds.width / 2;
+                int centerY = watermark.getY() - bounds.height / 2;
+                
+                // 应用旋转变换
+                g2d.rotate(Math.toRadians(rotationAngle), centerX, centerY);
+            }
+
             // 绘制文本水印
             g2d.drawString(watermark.getText(), watermark.getX(), watermark.getY());
+
+            // 恢复原始变换
+            g2d.setTransform(originalTransform);
 
         } finally {
             // 释放资源
@@ -53,6 +72,7 @@ public class WatermarkRenderer {
         Color originalColor = g2d.getColor();
         // 直接保存和恢复渲染提示，避免类型转换问题
         RenderingHints originalHints = g2d.getRenderingHints();
+        AffineTransform originalTransform = g2d.getTransform();
 
         try {
             // 设置渲染提示，启用抗锯齿
@@ -67,6 +87,18 @@ public class WatermarkRenderer {
             g2d.setFont(watermark.getFont());
             g2d.setColor(watermark.getColor());
 
+            // 如果有旋转角度，应用旋转变换
+            double rotationAngle = watermark.getRotationAngle();
+            if (rotationAngle != 0) {
+                // 获取文本边界以确定旋转中心
+                Rectangle bounds = getTextBounds(watermark.getText(), watermark.getFont());
+                int centerX = watermark.getX() + bounds.width / 2;
+                int centerY = watermark.getY() - bounds.height / 2;
+                
+                // 应用旋转变换
+                g2d.rotate(Math.toRadians(rotationAngle), centerX, centerY);
+            }
+
             // 绘制文本水印
             g2d.drawString(watermark.getText(), watermark.getX(), watermark.getY());
 
@@ -76,6 +108,7 @@ public class WatermarkRenderer {
             g2d.setFont(originalFont);
             g2d.setColor(originalColor);
             g2d.setRenderingHints(originalHints);
+            g2d.setTransform(originalTransform);
         }
     }
 
