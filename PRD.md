@@ -55,23 +55,29 @@
 
 #### 2.1.3 文件导出
 - **安全策略**
-  - 禁用原文件夹路径（防止覆盖原文件）
-  - 强制选择新的导出目录
-  - 重复文件名自动重命名
+  - 默认禁止导出到原文件夹（防止覆盖原文件）
+  - 强制用户选择新的导出目录
+  - 重复文件名自动增加序号重命名
 
 - **命名规则**
-  - 原文件名保留
-  - 前缀选项：如`wm_`、`watermarked_`
-  - 后缀选项：如`_watermarked`、`_signed`
-  - 自定义命名模板
+  - 保留原文件名选项
+  - 添加自定义前缀选项（默认：`wm_`）
+  - 添加自定义后缀选项（默认：`_watermarked`）
 
-- **高级选项**
-  - JPEG压缩率控制（0-100滑块）
-  - 图片缩放选项：
-    - 按宽度缩放
-    - 按高度缩放
-    - 按百分比缩放
-    - 保持宽高比
+- **图片质量控制**
+  - 为JPEG格式提供0-100的质量调节滑块
+  - 高质量设置（100）保留更多细节，低质量设置（0）获得更小文件大小
+
+- **图片尺寸调整**
+  - 按宽度调整（保持宽高比）
+  - 按高度调整（保持宽高比）
+  - 按百分比缩放（10-200%）
+  - 尺寸调整始终保持图片宽高比
+
+- **用户界面优化**
+  - 紧凑的界面布局，优化组件间距和高度
+  - 直观的预览和设置界面
+  - 实时显示质量值和尺寸预览
 
 ### 2.2 水印类型模块
 
@@ -225,25 +231,17 @@
 ```
 src/main/java/org/example/
 ├── Main.java                    # 应用程序入口
-├── ui/                          # UI相关类
-│   ├── MainWindow.java         # 主窗口
-│   ├── ImagePreviewPanel.java  # 图片预览面板
-│   ├── ThumbnailList.java      # 缩略图列表
-│   ├── WatermarkPanel.java     # 水印控制面板
-│   └── TemplateManager.java    # 模板管理器
-├── core/                        # 核心功能类
-│   ├── ImageProcessor.java     # 图片处理核心
-│   ├── WatermarkEngine.java    # 水印引擎
-│   ├── FileManager.java        # 文件管理
-│   └── ConfigManager.java      # 配置管理
-├── model/                       # 数据模型
-│   ├── WatermarkTemplate.java  # 水印模板
-│   ├── ImageInfo.java          # 图片信息
-│   └── AppConfig.java          # 应用配置
+├── WatermarkApp.java            # 主窗口类
+├── ImagePreviewCanvas.java      # 图片预览画布
+├── ThumbnailPanel.java          # 缩略图面板
+├── WatermarkConfigPanel.java    # 水印配置面板
+├── WatermarkRenderer.java       # 水印渲染类
+├── WatermarkPositionManager.java # 水印位置管理
+├── FileManager.java             # 文件管理器
+├── WatermarkTemplateManager.java # 水印模板管理
 └── util/                        # 工具类
-    ├── ImageUtils.java         # 图片工具
-    ├── FileUtils.java          # 文件工具
-    └── JsonUtils.java          # JSON工具
+    ├── ImageUtils.java          # 图片工具类
+    └── FileUtils.java           # 文件工具类
 ```
 
 ### 4.2 关键依赖配置

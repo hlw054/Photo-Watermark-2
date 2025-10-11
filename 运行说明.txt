@@ -1,0 +1,25 @@
+# 如何运行图片水印工具的JAR文件
+
+## 前提条件
+确保您的电脑上已安装Java Runtime Environment (JRE) 8或更高版本。
+
+## 运行方法
+
+### 方法一：使用命令行运行
+1. 打开命令提示符（按下Win+R，输入cmd，按回车）
+2. 导航到项目目录：
+   ```
+   cd C:\Users\49925\Desktop\AIFSE\Photo-Watermark-2
+   ```
+3. 运行包含所有依赖的JAR文件：
+   ```
+   java -jar target\Photo-Watermark-2-1.0-SNAPSHOT-jar-with-dependencies.jar
+   ```
+
+### 方法二：使用已创建的批处理文件
+项目中已经包含了"启动图片水印工具.bat"批处理文件，您可以直接双击该文件运行程序。
+
+## 注意事项
+- 包含所有依赖的JAR文件（Photo-Watermark-2-1.0-SNAPSHOT-jar-with-dependencies.jar）是推荐的运行方式，因为它包含了程序所需的所有库文件
+- 如果遇到"找不到主类"或其他错误，请检查Java是否正确安装（可以在命令提示符中运行`java -version`来验证）
+- 程序需要读写权限来处理和保存图片
