@@ -15,7 +15,7 @@ public class WatermarkPositionManager {
     public static final int BOTTOM_RIGHT = 9;
     
     // 默认边距
-    private static final int DEFAULT_MARGIN = 20;
+    private static final int DEFAULT_MARGIN = 12;
     
     /**
      * 设置水印到指定的九宫格位置

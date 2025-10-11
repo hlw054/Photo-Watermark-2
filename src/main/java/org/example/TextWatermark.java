@@ -3,6 +3,7 @@ package org.example;
 import java.awt.*;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.geom.AffineTransform;
 
 public class TextWatermark {
     private String text;          // 水印文本内容
@@ -18,7 +19,7 @@ public class TextWatermark {
     // 构造函数，设置默认值
     public TextWatermark() {
         this.text = "Watermark";
-        this.fontSize = 24;
+        this.fontSize = 18; // 减小默认字体大小，使竖长变短
         this.bold = false;
         this.italic = false;
         this.font = createFont();
@@ -40,36 +41,52 @@ public class TextWatermark {
         if (bold) style |= Font.BOLD;
         if (italic) style |= Font.ITALIC;
         
+        // 创建基础字体
+        Font baseFont;
+        
         // 优先尝试使用指定的字体
-        Font specifiedFont = new Font(fontName, style, fontSize);
-        if (!specifiedFont.getFamily().equals(Font.DIALOG)) {
-            return specifiedFont;
-        }
-        
-        // 如果指定的字体不可用，尝试其他中文字体
-        // 列出所有可能的中文字体选项
-        String[] chineseFontNames = {
-            "SimHei",            // 黑体
-            "Microsoft YaHei",   // 微软雅黑
-            "Microsoft YaHei UI",// 微软雅黑UI
-            "WenQuanYi Micro Hei", // 文泉驿微米黑
-            "Heiti TC",          // 黑体-简
-            "SimSun",            // 宋体
-            "FangSong",          // 仿宋
-            "KaiTi",             // 楷体
-            Font.SANS_SERIF       // 系统默认无衬线字体
-        };
-        
-        // 尝试找到系统上可用的中文字体
-        for (String availableFontName : chineseFontNames) {
-            Font font = new Font(availableFontName, style, fontSize);
-            if (!font.getFamily().equals(Font.DIALOG) || availableFontName.equals(Font.SANS_SERIF)) {
-                return font;
+        baseFont = new Font(fontName, style, fontSize);
+        if (baseFont.getFamily().equals(Font.DIALOG)) {
+            // 如果指定的字体不可用，尝试其他中文字体
+            // 列出所有可能的中文字体选项
+            String[] chineseFontNames = {
+                "SimHei",            // 黑体
+                "Microsoft YaHei",   // 微软雅黑
+                "Microsoft YaHei UI",// 微软雅黑UI
+                "WenQuanYi Micro Hei", // 文泉驿微米黑
+                "Heiti TC",          // 黑体-简
+                "SimSun",            // 宋体
+                "FangSong",          // 仿宋
+                "KaiTi",             // 楷体
+                Font.SANS_SERIF       // 系统默认无衬线字体
+            };
+            
+            // 尝试找到系统上可用的中文字体
+            for (String availableFontName : chineseFontNames) {
+                baseFont = new Font(availableFontName, style, fontSize);
+                if (!baseFont.getFamily().equals(Font.DIALOG) || availableFontName.equals(Font.SANS_SERIF)) {
+                    break;
+                }
             }
         }
         
-        // 如果所有尝试都失败，回退到系统默认字体
-        return new Font(Font.SANS_SERIF, style, fontSize);
+        // 创建FontMetrics来获取字体的实际尺寸
+        FontMetrics metrics = new Canvas().getFontMetrics(baseFont);
+        int fontHeight = metrics.getHeight();
+        
+        // 计算缩放因子，使水印呈现横长竖短的效果
+        // 水平方向稍微拉伸，垂直方向稍微压缩
+        double horizontalScale = 1.1; // 水平方向增加10%
+        double verticalScale = 0.9;   // 垂直方向减少10%
+        
+        // 创建字体变换
+        AffineTransform transform = new AffineTransform();
+        transform.scale(horizontalScale, verticalScale);
+        
+        // 创建变换后的字体
+        Font transformedFont = baseFont.deriveFont(transform);
+        
+        return transformedFont;
     }
 
     // Getter和Setter方法

@@ -48,28 +48,10 @@ public class WatermarkApp extends JFrame {
     private void createMenuBar() {
         JMenuBar menuBar = new JMenuBar();
         
-        // 文件菜单
-        JMenu fileMenu = new JMenu("文件");
-        JMenuItem openItem = new JMenuItem("打开");
-        JMenuItem saveItem = new JMenuItem("保存");
-        JMenuItem exitItem = new JMenuItem("退出");
-        
-        openItem.addActionListener(e -> openFiles());
-        saveItem.addActionListener(e -> saveFile());
-        exitItem.addActionListener(e -> System.exit(0));
-        
-        fileMenu.add(openItem);
-        fileMenu.add(saveItem);
-        fileMenu.addSeparator();
-        fileMenu.add(exitItem);
-        
-        // 编辑菜单
-        JMenu editMenu = new JMenu("编辑");
-        JMenuItem copyItem = new JMenuItem("复制");
-        JMenuItem pasteItem = new JMenuItem("粘贴");
-        
-        editMenu.add(copyItem);
-        editMenu.add(pasteItem);
+        // 图片导入菜单
+        JMenuItem importItem = new JMenuItem("图片导入");
+        importItem.addActionListener(e -> openFiles());
+        menuBar.add(importItem);
         
         // 帮助菜单
         JMenu helpMenu = new JMenu("帮助");
@@ -78,11 +60,12 @@ public class WatermarkApp extends JFrame {
         aboutItem.addActionListener(e -> showAboutDialog());
         
         helpMenu.add(aboutItem);
-        
-        // 添加菜单到菜单栏
-        menuBar.add(fileMenu);
-        menuBar.add(editMenu);
         menuBar.add(helpMenu);
+        
+        // 退出菜单
+        JMenuItem exitItem = new JMenuItem("退出");
+        exitItem.addActionListener(e -> System.exit(0));
+        menuBar.add(exitItem);
         
         // 设置菜单栏
         setJMenuBar(menuBar);

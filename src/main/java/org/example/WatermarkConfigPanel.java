@@ -112,7 +112,7 @@ public class WatermarkConfigPanel extends JPanel {
         
         // 添加应用按钮
         JPanel buttonPanel = new JPanel();
-        applyButton = new JButton("应用水印");
+        applyButton = new JButton("应用水印并保存");
         applyButton.setPreferredSize(new Dimension(120, 30));
         buttonPanel.add(applyButton);
         buttonPanel.setBorder(new EmptyBorder(10, 0, 10, 0));
@@ -419,10 +419,10 @@ public class WatermarkConfigPanel extends JPanel {
             previewWatermark();
         });
         
-        // 应用按钮监听器
+        // 应用水印并保存按钮监听器
         applyButton.addActionListener(e -> {
             updateWatermark();
-            previewCanvas.applyWatermark(textWatermark);
+            previewCanvas.applyWatermarkAndSave(textWatermark);
         });
         
         // 选项卡变化监听器

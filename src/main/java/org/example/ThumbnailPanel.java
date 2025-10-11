@@ -286,9 +286,28 @@ public class ThumbnailPanel extends JPanel {
         }
         
         public void setThumbnailImage(BufferedImage image) {
-            ImageIcon icon = new ImageIcon(image);
+            // 调整图片尺寸并保持比例，确保居中显示
+            int labelWidth = 100;
+            int labelHeight = 100;
+            
+            // 计算缩放比例
+            double widthRatio = (double) labelWidth / image.getWidth();
+            double heightRatio = (double) labelHeight / image.getHeight();
+            double scale = Math.min(widthRatio, heightRatio);
+            
+            // 计算缩放后的尺寸
+            int scaledWidth = (int) (image.getWidth() * scale);
+            int scaledHeight = (int) (image.getHeight() * scale);
+            
+            // 创建缩放后的图片
+            Image scaledImage = image.getScaledInstance(scaledWidth, scaledHeight, Image.SCALE_SMOOTH);
+            ImageIcon icon = new ImageIcon(scaledImage);
+            
             imageLabel.setIcon(icon);
             imageLabel.setText("");
+            // 确保图片居中
+            imageLabel.setHorizontalAlignment(JLabel.CENTER);
+            imageLabel.setVerticalAlignment(JLabel.CENTER);
         }
         
         public void setSelected(boolean selected) {

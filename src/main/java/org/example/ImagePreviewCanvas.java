@@ -4,10 +4,13 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
+import java.awt.Dialog;
+import java.awt.Window;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import javax.imageio.ImageIO;
 
 public class ImagePreviewCanvas extends JPanel {
     private BufferedImage currentImage; // 显示的图片（可能被缩放）
@@ -707,6 +710,379 @@ public class ImagePreviewCanvas extends JPanel {
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "应用水印失败: " + e.getMessage(), 
                     "错误", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    // 应用水印并保存
+    public void applyWatermarkAndSave(TextWatermark watermark) {
+        if (currentImage == null) {
+            JOptionPane.showMessageDialog(this, "请先选择一张图片", 
+                    "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        
+        try {
+            // 渲染水印
+            this.watermarkedImage = WatermarkRenderer.renderTextWatermark(currentImage, watermark);
+            this.isWatermarkApplied = true;
+            this.previewWatermark = null;
+            
+            // 更新状态信息
+            updateStatusMessage();
+            
+            // 重绘
+            repaint();
+            
+            // 显示保存对话框
+            showSaveImageDialog();
+            
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "应用水印失败: " + e.getMessage(), 
+                    "错误", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    // 显示保存图片对话框
+    private void showSaveImageDialog() {
+        if (watermarkedImage == null || currentFile == null) {
+            return;
+        }
+        
+        // 创建保存对话框面板
+        JPanel savePanel = new JPanel(new BorderLayout(5, 2));
+        savePanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        
+        // 输出文件夹选择
+        JPanel folderPanel = new JPanel(new BorderLayout(5, 2));
+        folderPanel.setBorder(BorderFactory.createTitledBorder("输出文件夹"));
+        
+        JTextField folderPathField = new JTextField(30);
+        JButton browseFolderButton = new JButton("浏览...");
+        
+        // 默认输出文件夹设置为当前文件所在目录的父目录，以避免覆盖原图
+        File parentDir = currentFile.getParentFile();
+        if (parentDir != null && parentDir.getParentFile() != null) {
+            folderPathField.setText(parentDir.getParentFile().getAbsolutePath());
+        } else if (parentDir != null) {
+            folderPathField.setText(parentDir.getAbsolutePath());
+        }
+        
+        browseFolderButton.addActionListener(e -> {
+            JFileChooser folderChooser = new JFileChooser();
+            folderChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            if (!folderPathField.getText().isEmpty()) {
+                folderChooser.setCurrentDirectory(new File(folderPathField.getText()));
+            }
+            
+            int returnVal = folderChooser.showOpenDialog(this);
+            if (returnVal == JFileChooser.APPROVE_OPTION) {
+                File selectedFolder = folderChooser.getSelectedFile();
+                // 检查是否是原文件夹
+                if (parentDir != null && selectedFolder.equals(parentDir)) {
+                    JOptionPane.showMessageDialog(this, 
+                            "为防止覆盖原图，禁止导出到原文件夹！", 
+                            "提示", JOptionPane.WARNING_MESSAGE);
+                } else {
+                    folderPathField.setText(selectedFolder.getAbsolutePath());
+                }
+            }
+        });
+        
+        folderPanel.add(folderPathField, BorderLayout.CENTER);
+        folderPanel.add(browseFolderButton, BorderLayout.EAST);
+        
+        // 文件命名规则
+        JPanel namingPanel = new JPanel(new GridLayout(0, 1, 1, 1));
+        namingPanel.setBorder(BorderFactory.createTitledBorder("文件命名规则"));
+        
+        ButtonGroup namingGroup = new ButtonGroup();
+        JRadioButton keepOriginalName = new JRadioButton("保留原文件名");
+        keepOriginalName.setPreferredSize(new Dimension(200, 16)); // 进一步减小高度
+        JRadioButton addPrefix = new JRadioButton("添加自定义前缀");
+        addPrefix.setPreferredSize(new Dimension(200, 16)); // 进一步减小高度
+        JRadioButton addSuffix = new JRadioButton("添加自定义后缀");
+        addSuffix.setPreferredSize(new Dimension(200, 16)); // 进一步减小高度
+        keepOriginalName.setSelected(true);
+        
+        JTextField prefixField = new JTextField("wm_");
+        prefixField.setPreferredSize(new Dimension(100, 16)); // 进一步减小高度
+        prefixField.setEnabled(false);
+        JTextField suffixField = new JTextField("_watermarked");
+        suffixField.setPreferredSize(new Dimension(150, 16)); // 进一步减小高度
+        suffixField.setEnabled(false);
+        
+        addPrefix.addActionListener(e -> {
+            prefixField.setEnabled(true);
+            suffixField.setEnabled(false);
+        });
+        
+        addSuffix.addActionListener(e -> {
+            prefixField.setEnabled(false);
+            suffixField.setEnabled(true);
+        });
+        
+        keepOriginalName.addActionListener(e -> {
+            prefixField.setEnabled(false);
+            suffixField.setEnabled(false);
+        });
+        
+        namingGroup.add(keepOriginalName);
+        namingGroup.add(addPrefix);
+        namingGroup.add(addSuffix);
+        
+        JPanel prefixPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 1));
+        JLabel prefixLabel = new JLabel("前缀: ");
+        prefixLabel.setPreferredSize(new Dimension(50, 16)); // 进一步减小高度
+        prefixPanel.add(prefixLabel);
+        prefixPanel.add(prefixField);
+        
+        JPanel suffixPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 1));
+        JLabel suffixLabel = new JLabel("后缀: ");
+        suffixLabel.setPreferredSize(new Dimension(50, 16)); // 进一步减小高度
+        suffixPanel.add(suffixLabel);
+        suffixPanel.add(suffixField);
+        
+        namingPanel.add(keepOriginalName);
+        namingPanel.add(addPrefix);
+        namingPanel.add(prefixPanel);
+        namingPanel.add(addSuffix);
+        namingPanel.add(suffixPanel);
+        
+        // 图片尺寸调整
+        JPanel resizePanel = new JPanel(new GridLayout(0, 1, 1, 1));
+        resizePanel.setBorder(BorderFactory.createTitledBorder("图片尺寸调整"));
+        
+        JPanel resizeOptionsPanel = new JPanel(new GridLayout(0, 1, 1, 1));
+        resizeOptionsPanel.setEnabled(false);
+        
+        ButtonGroup resizeGroup = new ButtonGroup();
+        JRadioButton resizeByWidth = new JRadioButton("按宽度调整");
+        resizeByWidth.setPreferredSize(new Dimension(200, 16)); // 进一步减小高度
+        JRadioButton resizeByHeight = new JRadioButton("按高度调整");
+        resizeByHeight.setPreferredSize(new Dimension(200, 16)); // 进一步减小高度
+        JRadioButton resizeByPercent = new JRadioButton("按百分比调整");
+        resizeByPercent.setPreferredSize(new Dimension(200, 16)); // 进一步减小高度
+        resizeByPercent.setSelected(true);
+        
+        JTextField widthField = new JTextField(5);
+        widthField.setPreferredSize(new Dimension(80, 16)); // 进一步减小高度
+        widthField.setText(String.valueOf(currentImage.getWidth()));
+        widthField.setEnabled(false);
+        
+        JTextField heightField = new JTextField(5);
+        heightField.setPreferredSize(new Dimension(80, 16)); // 进一步减小高度
+        heightField.setText(String.valueOf(currentImage.getHeight()));
+        heightField.setEnabled(false);
+        
+        JTextField percentField = new JTextField(5);
+        percentField.setPreferredSize(new Dimension(60, 16)); // 进一步减小高度
+        percentField.setText("100");
+        
+        resizeByWidth.addActionListener(e -> {
+            widthField.setEnabled(true);
+            heightField.setEnabled(false);
+            percentField.setEnabled(false);
+        });
+        
+        resizeByHeight.addActionListener(e -> {
+            widthField.setEnabled(false);
+            heightField.setEnabled(true);
+            percentField.setEnabled(false);
+        });
+        
+        resizeByPercent.addActionListener(e -> {
+            widthField.setEnabled(false);
+            heightField.setEnabled(false);
+            percentField.setEnabled(true);
+        });
+        
+        resizeGroup.add(resizeByWidth);
+        resizeGroup.add(resizeByHeight);
+        resizeGroup.add(resizeByPercent);
+        
+        JPanel widthPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 1));
+        widthPanel.add(new JLabel("宽度: "));
+        widthPanel.add(widthField);
+        widthPanel.add(new JLabel("像素"));
+        
+        JPanel heightPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 1));
+        heightPanel.add(new JLabel("高度: "));
+        heightPanel.add(heightField);
+        heightPanel.add(new JLabel("像素"));
+        
+        JPanel percentPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 1));
+        percentPanel.add(new JLabel("百分比: "));
+        percentPanel.add(percentField);
+        percentPanel.add(new JLabel("%"));
+        
+        resizeOptionsPanel.add(resizeByWidth);
+        resizeOptionsPanel.add(widthPanel);
+        resizeOptionsPanel.add(resizeByHeight);
+        resizeOptionsPanel.add(heightPanel);
+        resizeOptionsPanel.add(resizeByPercent);
+        resizeOptionsPanel.add(percentPanel);
+        resizeOptionsPanel.setEnabled(true); // 默认启用尺寸调整
+        
+        resizePanel.add(resizeOptionsPanel);
+        
+        // 添加所有面板到主面板
+        JPanel optionsPanel = new JPanel(new GridLayout(0, 1, 1, 1)); // 进一步减小垂直间距
+        optionsPanel.add(namingPanel);
+        optionsPanel.add(resizePanel);
+        
+        savePanel.add(folderPanel, BorderLayout.NORTH);
+        savePanel.add(optionsPanel, BorderLayout.CENTER);
+        
+        // 创建自定义对话框，设置为3:2比例
+        JDialog saveDialog = new JDialog((Window) SwingUtilities.getWindowAncestor(this), "保存图片", Dialog.ModalityType.APPLICATION_MODAL);
+        saveDialog.setSize(900, 600); // 设置为3:2比例（900x600）
+        saveDialog.setLocationRelativeTo(this); // 居中显示
+        
+        // 添加滚动面板以确保内容可滚动
+        JScrollPane scrollPane = new JScrollPane(savePanel);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        
+        // 创建按钮面板
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 3)); // 进一步减小垂直间距
+        JButton okButton = new JButton("确定");
+        JButton cancelButton = new JButton("取消");
+        
+        // 设置按钮大小
+        okButton.setPreferredSize(new Dimension(100, 30));
+        cancelButton.setPreferredSize(new Dimension(100, 30));
+        
+        buttonPanel.add(okButton);
+        buttonPanel.add(cancelButton);
+        
+        // 设置对话框内容
+        JPanel dialogContent = new JPanel(new BorderLayout(0, 3)); // 进一步减小垂直间距
+        dialogContent.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10)); // 减小边距
+        dialogContent.add(scrollPane, BorderLayout.CENTER);
+        dialogContent.add(buttonPanel, BorderLayout.SOUTH);
+        
+        saveDialog.setContentPane(dialogContent);
+        
+        // 初始化结果变量
+        final int[] result = {JOptionPane.CANCEL_OPTION};
+        
+        // 设置按钮事件
+        okButton.addActionListener(e -> {
+            result[0] = JOptionPane.OK_OPTION;
+            saveDialog.dispose();
+        });
+        
+        cancelButton.addActionListener(e -> {
+            result[0] = JOptionPane.CANCEL_OPTION;
+            saveDialog.dispose();
+        });
+        
+        // 显示对话框并等待用户操作
+        saveDialog.setVisible(true);
+        
+        if (result[0] == JOptionPane.OK_OPTION) {
+            // 获取选中的选项
+            String folderPath = folderPathField.getText();
+            if (folderPath.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "请选择输出文件夹", 
+                        "错误", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            File outputFolder = new File(folderPath);
+            if (!outputFolder.exists()) {
+                if (!outputFolder.mkdirs()) {
+                    JOptionPane.showMessageDialog(this, "无法创建输出文件夹", 
+                            "错误", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+            }
+            
+            // 处理文件名
+            String originalName = currentFile.getName();
+            String baseName;
+            String extension;
+            int dotIndex = originalName.lastIndexOf('.');
+            if (dotIndex > 0) {
+                baseName = originalName.substring(0, dotIndex);
+                extension = originalName.substring(dotIndex + 1).toLowerCase();
+            } else {
+                baseName = originalName;
+                extension = "png";
+            }
+            
+            String newFileName;
+            if (keepOriginalName.isSelected()) {
+                newFileName = originalName;
+            } else if (addPrefix.isSelected()) {
+                newFileName = prefixField.getText() + baseName + "." + extension;
+            } else {
+                newFileName = baseName + suffixField.getText() + "." + extension;
+            }
+            
+            File outputFile = new File(outputFolder, newFileName);
+            
+            // 检查文件是否存在
+            int counter = 1;
+            while (outputFile.exists()) {
+                String newName;
+                if (keepOriginalName.isSelected()) {
+                    newName = baseName + "(" + counter + ")." + extension;
+                } else if (addPrefix.isSelected()) {
+                    newName = prefixField.getText() + baseName + "(" + counter + ")." + extension;
+                } else {
+                    newName = baseName + suffixField.getText() + "(" + counter + ")." + extension;
+                }
+                outputFile = new File(outputFolder, newName);
+                counter++;
+            }
+            
+            // 处理图片尺寸调整
+            BufferedImage finalImage = watermarkedImage;
+            int newWidth = finalImage.getWidth();
+            int newHeight = finalImage.getHeight();
+            
+            try {
+                if (resizeByWidth.isSelected()) {
+                    newWidth = Integer.parseInt(widthField.getText());
+                    double ratio = (double) newWidth / finalImage.getWidth();
+                    newHeight = (int) (finalImage.getHeight() * ratio);
+                } else if (resizeByHeight.isSelected()) {
+                    newHeight = Integer.parseInt(heightField.getText());
+                    double ratio = (double) newHeight / finalImage.getHeight();
+                    newWidth = (int) (finalImage.getWidth() * ratio);
+                } else {
+                    int percent = Integer.parseInt(percentField.getText());
+                        newWidth = (int) (finalImage.getWidth() * percent / 100.0);
+                        newHeight = (int) (finalImage.getHeight() * percent / 100.0);
+                    }
+                    
+                    // 创建调整尺寸后的图片
+                    BufferedImage resizedImage = new BufferedImage(
+                            newWidth, newHeight, BufferedImage.TYPE_INT_ARGB);
+                    Graphics2D g = resizedImage.createGraphics();
+                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                            RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                    g.drawImage(finalImage, 0, 0, newWidth, newHeight, null);
+                    g.dispose();
+                    
+                    finalImage = resizedImage;
+                } catch (NumberFormatException ex) {
+                    JOptionPane.showMessageDialog(this, "无效的尺寸值", 
+                            "错误", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+            
+            // 保存图片
+            try {
+                ImageIO.write(finalImage, extension, outputFile);
+                JOptionPane.showMessageDialog(this, 
+                        "图片已成功保存到:\n" + outputFile.getAbsolutePath(), 
+                        "成功", JOptionPane.INFORMATION_MESSAGE);
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(this, 
+                        "保存图片失败: " + ex.getMessage(), 
+                        "错误", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
     
