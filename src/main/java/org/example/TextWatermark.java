@@ -29,19 +29,24 @@ public class TextWatermark {
         this.rotationAngle = 0.0;
     }
 
-    // 创建字体对象
+    // 创建字体对象 - 私有方法，使用当前类属性
     private Font createFont() {
+        return createFont("Arial", fontSize, bold, italic);
+    }
+    
+    // 创建字体对象 - 公共方法，带参数
+    public Font createFont(String fontName, int fontSize, boolean bold, boolean italic) {
         int style = Font.PLAIN;
         if (bold) style |= Font.BOLD;
         if (italic) style |= Font.ITALIC;
         
-        // 优先使用Arial字体
-        Font arialFont = new Font("Arial", style, fontSize);
-        if (!arialFont.getFamily().equals(Font.DIALOG)) {
-            return arialFont;
+        // 优先尝试使用指定的字体
+        Font specifiedFont = new Font(fontName, style, fontSize);
+        if (!specifiedFont.getFamily().equals(Font.DIALOG)) {
+            return specifiedFont;
         }
         
-        // 如果Arial不可用，再尝试其他字体
+        // 如果指定的字体不可用，尝试其他中文字体
         // 列出所有可能的中文字体选项
         String[] chineseFontNames = {
             "SimHei",            // 黑体
@@ -56,12 +61,9 @@ public class TextWatermark {
         };
         
         // 尝试找到系统上可用的中文字体
-        for (String fontName : chineseFontNames) {
-            // 尝试创建字体，Java在字体不存在时不会抛出异常，而是会使用默认字体
-            // 因此我们可以直接尝试创建并检查字体名称是否与请求的相同
-            Font font = new Font(fontName, style, fontSize);
-            if (!font.getFamily().equals(Font.DIALOG) || fontName.equals(Font.SANS_SERIF)) {
-                // 如果字体不是默认的DIALOG字体，或者是用户明确指定的默认字体，则使用它
+        for (String availableFontName : chineseFontNames) {
+            Font font = new Font(availableFontName, style, fontSize);
+            if (!font.getFamily().equals(Font.DIALOG) || availableFontName.equals(Font.SANS_SERIF)) {
                 return font;
             }
         }
